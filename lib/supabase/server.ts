@@ -36,5 +36,10 @@ export function fetchWithoutStore(input: RequestInfo | URL, init?: RequestInit) 
   return fetch(input, {
     ...init,
     cache: "no-store",
+    // no-store bypasses the Data Cache, but React can still memoize GETs in
+    // one render. A signal ensures reads see writes made during that render.
+    signal:
+      init?.signal ??
+      (input instanceof Request ? input.signal : new AbortController().signal),
   });
 }
