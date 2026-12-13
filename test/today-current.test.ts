@@ -383,39 +383,51 @@ describe("persisted Today model", () => {
 });
 
 describe("Today current-week assurance", () => {
-  it("creates Monday's current week from active templates without planned cells", async () => {
-    const client = createWeeklyListClient();
+  it.each([
+    "2026-06-01",
+    "2026-06-02",
+    "2026-06-03",
+    "2026-06-04",
+    "2026-06-05",
+    "2026-06-06",
+    "2026-06-07",
+  ])(
+    "creates and loads the current week on %s without past-day history",
+    async (today) => {
+      const client = createWeeklyListClient();
 
-    const result = await loadToday(client.supabase, {
-      ensureCurrentWeekForUserId: "user-1",
-      today: "2026-06-01",
-    });
+      const result = await loadToday(client.supabase, {
+        ensureCurrentWeekForUserId: "user-1",
+        today,
+      });
 
-    expect(result.status).toBe("ready");
-    expect(client.weeks).toHaveLength(1);
-    expect(client.weekActivities).toHaveLength(2);
-    expect(client.activityDayCells).toEqual([]);
+      expect(result.status).toBe("ready");
+      expect(client.weeks).toHaveLength(1);
+      expect(client.weekActivities).toHaveLength(2);
+      expect(client.activityDayCells).toEqual([]);
 
-    if (result.status !== "ready") {
-      return;
-    }
+      if (result.status !== "ready") {
+        return;
+      }
 
-    expect(result.state.week).toMatchObject({
-      weekStartDate: "2026-06-01",
-      weekEndDate: "2026-06-07",
-      status: "active",
-    });
-    expect(result.state.activities.map((activity) => activity.activityName)).toEqual([
-      "Walk",
-      "Read",
-    ]);
-    expect(
-      result.state.activities.every((activity) =>
-        activity.cells.every((cell) => !cell.planned && !cell.done && !cell.skipped),
-      ),
-    ).toBe(true);
-    expect(buildTodayViewModel(result.state).openPlannedToday).toEqual([]);
-  });
+      expect(result.state.week).toMatchObject({
+        weekStartDate: "2026-06-01",
+        weekEndDate: "2026-06-07",
+        status: "active",
+      });
+      expect(result.state.today).toBe(today);
+      expect(result.state.activities.map((activity) => activity.activityName)).toEqual([
+        "Walk",
+        "Read",
+      ]);
+      expect(
+        result.state.activities.every((activity) =>
+          activity.cells.every((cell) => !cell.planned && !cell.done && !cell.skipped),
+        ),
+      ).toBe(true);
+      expect(buildTodayViewModel(result.state).openPlannedToday).toEqual([]);
+    },
+  );
 
   it("repairs a current-week row that has zero week activities", async () => {
     const client = createWeeklyListClient({

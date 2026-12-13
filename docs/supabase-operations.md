@@ -163,6 +163,12 @@ service-role key is required for normal app screens, setup, Week, Today, or
 Review. Adding/removing users is a database/admin-script operation and does not
 require a Vercel redeploy.
 
+Authenticated server requests bypass both the persistent Next.js Data Cache
+(`cache: "no-store"`) and React's same-render fetch memoization (an explicit
+abort signal). Both are needed so Today can create a missing current week and
+immediately read it back on the same visit, including midweek. A late start
+leaves elapsed days blank; opening Week first is not required.
+
 Production URL:
 
 ```text
